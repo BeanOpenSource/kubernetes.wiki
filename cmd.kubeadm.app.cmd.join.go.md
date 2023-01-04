@@ -1,3 +1,5 @@
+file path: cmd/kubeadm/app/cmd/join.go
+
 ```
 func newCmdJoin(out io.Writer, joinOptions *joinOptions) *cobra.Command
 ```
@@ -47,7 +49,6 @@ use the asterisk operation to get value from the address
 call receiver function Run to all phases, return error if err not null
 
 ```
-        // if the node is hosting a new control plane instance
         if data.cfg.ControlPlane != nil {
             // outputs the join control plane done message and exit
             etcdMessage := ""
@@ -72,6 +73,9 @@ call receiver function Run to all phases, return error if err not null
         return nil
     },
 ```
+check if the node is hosting a new control plane instance,\
+if true check if the node has etcd if true assign a new etcd message to ctx and call the receiver function of a new control plane instance, \
+if false print done message
 
 ```
 addJoinConfigFlags(cmd.Flags(), joinOptions.externalcfg)
