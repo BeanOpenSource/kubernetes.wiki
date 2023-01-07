@@ -1,11 +1,17 @@
 [Link](../../blob/master/cmd/kubeadm/app/cmd/join.go) to file
+The given CLI command: `kubeadm join --discovery-token abcdef.1234567890abcdef 1.2.3.4:6443`
 
 ```go
 func newCmdJoin(out io.Writer, joinOptions *joinOptions) *cobra.Command {}
 ```
-define a function named newCmdJoin, function takes 2 parameters io.Write (to write to console) and address of joinOptions (object which holds all the options exposed via flags)
+Define a function named newCmdJoin, this function takes 2 parameters io.Write (to write to console) and address of 
+joinOptions (object which holds all the options exposed via flags). If the given CLI command is hit, this function is called in 
+[cmd.go](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L87) and the value will be os.Writer and nil.
 
-```
+```go
+if joinOptions == nil {
+    joinOptions = newJoinOptions()
+}
 joinRunner := workflow.NewRunner()
 ```
 initialize a Runner with an empty slice of Phase
@@ -20,16 +26,19 @@ cmd := &cobra.Command{
     RunE: func(cmd *cobra.Command, args []string) error { ... }
 }
 ```
-create new Command with a subcommand (Use), short description (Short), long description (Long), function going to be executed when we hit this subcommand and constraint about the (positional) argument
+create new Command with a subcommand (Use), short description (Short), long description (Long), function going to be executed when we hit this subcommand, and constraint about the (positional) argument
 
-To learn more about Command, check out (Cobra library)[https://github.com/spf13/cobra]
+To learn more about Command, check out [Cobra library](https://github.com/spf13/cobra)
+
+Inside function passed into parameter RunE of cobra.Command:
 ```go
-        c, err := joinRunner.InitData(args)
-        if err != nil {
-            return err
-        }
+c, err := joinRunner.InitData(args)
+if err != nil {
+    return err
+}
 ```
-call receiver function InitData to create shared data, return an error if any
+call receiver function InitData which triggers runDataInitializer, a function which is set by calling the builder function 
+SetDataInitializer at [line 223](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L223) to create shared data
 
 ```go
         data := c.(*joinData)
@@ -41,7 +50,7 @@ use the asterisk operation to get value from the address
             return err
         }
 ```
-call receiver function Run to all phases, return error if err not null
+call receiver function Run to all phases, return an error if err not null
 
 ```go
         if data.cfg.ControlPlane != nil {
@@ -90,17 +99,17 @@ joinRunner.AppendPhase(phases.NewKubeletStartPhase())
 joinRunner.AppendPhase(phases.NewControlPlaneJoinPhase())
 ```
 adds the following phases and their sibling to the ordered sequence of phases managed by the runner:
-- preflight              
-- control-plane-prepare  
-    - /download-certs        
-    - /certs                 
-    - /kubeconfig            
-    - /control-plane         
-- kubelet-start          
-- control-plane-join     
-    - /etcd                
-    - /update-status       
-    - /mark-control-plane 
+- preflight
+- control-plane-prepare
+    - /download-certs
+    - /certs
+    - /kubeconfig
+    - /control-plane
+- kubelet-start
+- control-plane-join
+    - /etcd
+    - /update-status
+    - /mark-control-plane
 
 To learn more about phases in join cmd, check out [kubeadm join documentation](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/)
 ```go
