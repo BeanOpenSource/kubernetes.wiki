@@ -42,50 +42,50 @@ The `RunE` function passed in here is where the majority of the command's logic 
 To learn more about Command, check out [Cobra library](https://github.com/spf13/cobra)
 
 The inside function passed into parameter RunE of cobra.Command:
-```go
-c, err := joinRunner.InitData(args)
-if err != nil {
-    return err
-}
-```
-This block calls the `InitData` function on the `joinRunner` struct, passing in the command's arguments. This function
-initializes the data that will be shared between the different phases of the join command workflow.
-The `runDataInitializer` function, which is set by calling the `SetDataInitializer` builder function at [line 223](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L223), is responsible
-for creating this shared data.\
-
-```go
-if err := joinRunner.Run(args); err != nil {
-    return err
-}
-```
-call receiver function Run to execute all phases in kubeadm workflow order (it's arranged from [line 215-219](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L219))
-
-```go
-  if data.cfg.ControlPlane != nil {
-      // outputs the join control plane done message and exit
-      etcdMessage := ""
-      if data.initCfg.Etcd.External == nil {
-          etcdMessage = "* A new etcd member was added to the local/stacked etcd cluster."
-      }
-  
-      ctx := map[string]string{
-          "KubeConfigPath": kubeadmconstants.GetAdminKubeConfigPath(),
-          "etcdMessage":    etcdMessage,
-      }
-      if err := joinControPlaneDoneTemp.Execute(data.outputWriter, ctx); err != nil {
-          return err
-      }
-  
-  } else {
-      // otherwise, if the node joined as a worker node;
-      // outputs the join done message and exit
-      fmt.Fprint(data.outputWriter, joinWorkerNodeDoneMsg)
-  }
-```
-check if the node is hosting a new control plane instance,\
-if true, and depending on the added node having a new etcd, we will assign a new etcd message to `ctx` and call the receiver
-function to replace these messages to output messages using [template](https://pkg.go.dev/text/template), \
-if false print done message
+>```go
+>c, err := joinRunner.InitData(args)
+>if err != nil {
+>    return err
+>}
+>```
+>This block calls the `InitData` function on the `joinRunner` struct, passing in the command's arguments. This function
+>initializes the data that will be shared between the different phases of the join command workflow.
+>The `runDataInitializer` function, which is set by calling the `SetDataInitializer` builder function at [line 223](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L223), is responsible
+>for creating this shared data.\
+>
+>```go
+>if err := joinRunner.Run(args); err != nil {
+>    return err
+>}
+>```
+>call receiver function Run to execute all phases in kubeadm workflow order (it's arranged from [line 215-219](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L219))
+>
+>```go
+>  if data.cfg.ControlPlane != nil {
+>      // outputs the join control plane done message and exit
+>      etcdMessage := ""
+>      if data.initCfg.Etcd.External == nil {
+>          etcdMessage = "* A new etcd member was added to the local/stacked etcd cluster."
+>      }
+>
+>      ctx := map[string]string{
+>          "KubeConfigPath": kubeadmconstants.GetAdminKubeConfigPath(),
+>          "etcdMessage":    etcdMessage,
+>      }
+>      if err := joinControPlaneDoneTemp.Execute(data.outputWriter, ctx); err != nil {
+>          return err
+>      }
+>
+>  } else {
+>      // otherwise, if the node joined as a worker node;
+>      // outputs the join done message and exit
+>      fmt.Fprint(data.outputWriter, joinWorkerNodeDoneMsg)
+>  }
+>```
+>check if the node is hosting a new control plane instance,\
+>if true, and depending on the added node having a new etcd, we will assign a new etcd message to `ctx` and call the receiver
+>function to replace these messages to output messages using [template](https://pkg.go.dev/text/template), \
+>if false print done message
 
 ```go
 addJoinConfigFlags(cmd.Flags(), joinOptions.externalcfg)
@@ -113,13 +113,21 @@ func addJoinConfigFlags(flagSet *flag.FlagSet, cfg *kubeadmapiv1.JoinConfigurati
 	cmdutil.AddCRISocketFlag(flagSet, &cfg.NodeRegistration.CRISocket)
 }
 ```
-function `addJoinConfigFlags` takes the address of type FlagSet as a parameter and define string flags with `StringVar` function
+`addJoinConfigFlags` function takes the address of type `FlagSet` as a parameter and define string flags with `StringVar` function
 
 ```go
 addJoinOtherFlags(cmd.Flags(), joinOptions)
 ```
 adds join flags that are not bound to a configuration file to the given FlagSet
 
+The `addJoinOtherFlags` function is called at [line 287](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L287) to add
+additional flags to the `join` command. The first parameter passed to the function is the `cmd.Flags()`, which is a set of 
+flags for the command being defined. The second parameter is `&joinOptions`, which is a address of struct that holds options for
+joining a node to a cluster.
+
+This function is responsible for adding other flags that are not related to discovery token or control plane endpoint
+like `--config` or `--ignore-preflight-errors` to the `join` command, which can be used to specify the config file or ignore
+preflight errors during join process.
 
 ```go
   joinRunner.AppendPhase(phases.NewPreflightPhase())
