@@ -6,17 +6,20 @@ kubeadm join --discovery-token abcdef.1234567890abcdef 1.2.3.4:6443
 
 
 ```go
-func newCmdJoin(out io.Writer, joinOptions *joinOptions) *cobra.Command {}
+    func newCmdJoin(out io.Writer, joinOptions *joinOptions) *cobra.Command {}
 ```
-Define a function named newCmdJoin, function takes 2 parameters io.Write (to write to console) and address of
-`joinOptions` (object which holds all the options exposed via flags). If the given CLI command is hit, this function is called in
-[cmd.go](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L87) and the value will be os.Writer and nil.
+The `newCmdJoin` function defined in the given file is responsible for creating a new command for the `kubeadm` tool, 
+specifically for the "join" subcommand. The function takes in two parameters: an `io.Writer` to write output to the
+console, and a pointer to a `joinOptions` struct, which holds all the options that are exposed via command line flags. 
+When the given CLI command is hit, this function is called in
+[cmd.go](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L87) and the value will be `os.Writer` and `nil`.
 
 ```go
 joinRunner := workflow.NewRunner()
 ```
-Initialize a Runner with an empty slice of Phase\
-To learn more about phases executed in join cmd, check out [kubeadm join documentation](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/)
+This line initializes a `Runner` struct with an empty slice of phases. The `Runner` struct is responsible for executing
+the phases in the join command workflow in the correct order. To learn more about the phases executed in the join
+command, check out the [kubeadm join documentation](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/)
 
 ```go
 cmd := &cobra.Command{
@@ -28,7 +31,14 @@ cmd := &cobra.Command{
     RunE: func(cmd *cobra.Command, args []string) error { /* ... */ }
 }
 ```
-Create new Command with a subcommand (Use), short description (Short), long description (Long), function going to be executed when we hit this subcommand and constraint about the (positional) argument\
+This block use `cobra.Command` to creates subcommand `join` with the following properties:
+- `Use`: The command name
+- `Short`: A short description of what the command does
+- `Long`: A longer description of what the command does
+- `Args`: Constraints on the number of positional arguments the command accepts
+- `RunE`: A function to be executed when the command is run
+
+The `RunE` function passed in here is where the majority of the command's logic is defined.
 To learn more about Command, check out [Cobra library](https://github.com/spf13/cobra)
 
 The inside function passed into parameter RunE of cobra.Command:
@@ -38,8 +48,10 @@ if err != nil {
     return err
 }
 ```
-call receiver function `InitData` which triggers `runDataInitializer`, a function that is set by calling builder function
-SetDataInitializer at [line 223](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L223) to create shared data
+This block calls the `InitData` function on the `joinRunner` struct, passing in the command's arguments. This function
+initializes the data that will be shared between the different phases of the join command workflow.
+The `runDataInitializer` function, which is set by calling the `SetDataInitializer` builder function at [line 223](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L223), is responsible
+for creating this shared data.\
 
 ```go
 if err := joinRunner.Run(args); err != nil {
@@ -78,7 +90,15 @@ if false print done message
 ```go
 addJoinConfigFlags(cmd.Flags(), joinOptions.externalcfg)
 ```
-the function is called in [line 243](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L87) to add flags into the join command, in order to expose it to user and help process join workflows.
+The `addJoinConfigFlags` function is called at [line 243](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L243) to add
+additional flags to the `join` command. The first parameter passed to the function is the `cmd.Flags()`, which is a set
+of flags for the command being defined. The second parameter is `joinOptions.externalcfg`, which is a struct that holds
+configuration for joining a node to a cluster.
+
+This function is responsible for adding flags like `--discovery-token` and `--control-plane` to the join command,
+which can be used to specify the discovery token and the control plane endpoint.
+
+
 ```go
 func addJoinConfigFlags(flagSet *flag.FlagSet, cfg *kubeadmapiv1.JoinConfiguration) {
 	flagSet.StringVar(
@@ -100,12 +120,13 @@ addJoinOtherFlags(cmd.Flags(), joinOptions)
 ```
 adds join flags that are not bound to a configuration file to the given FlagSet
 
+
 ```go
-joinRunner.AppendPhase(phases.NewPreflightPhase())
-joinRunner.AppendPhase(phases.NewControlPlanePreparePhase())
-joinRunner.AppendPhase(phases.NewCheckEtcdPhase())
-joinRunner.AppendPhase(phases.NewKubeletStartPhase())
-joinRunner.AppendPhase(phases.NewControlPlaneJoinPhase())
+  joinRunner.AppendPhase(phases.NewPreflightPhase())
+  joinRunner.AppendPhase(phases.NewControlPlanePreparePhase())
+  joinRunner.AppendPhase(phases.NewCheckEtcdPhase())
+  joinRunner.AppendPhase(phases.NewKubeletStartPhase())
+  joinRunner.AppendPhase(phases.NewControlPlaneJoinPhase())
 ```
 adds the following phases and their sibling to the ordered sequence of phases managed by the runner:
 - preflight
