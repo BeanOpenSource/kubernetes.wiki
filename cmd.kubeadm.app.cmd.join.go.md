@@ -6,7 +6,7 @@ kubeadm join --discovery-token abcdef.1234567890abcdef 1.2.3.4:6443
 
 
 ```go
-    func newCmdJoin(out io.Writer, joinOptions *joinOptions) *cobra.Command {}
+func newCmdJoin(out io.Writer, joinOptions *joinOptions) *cobra.Command {}
 ```
 The `newCmdJoin` function defined in the given file is responsible for creating a new command for the `kubeadm` tool, 
 specifically for the "join" subcommand. The function takes in two parameters: an `io.Writer` to write output to the
@@ -48,7 +48,7 @@ The inside function passed into parameter RunE of cobra.Command:
 >    return err
 >}
 >```
->This block calls the `InitData` function on the `joinRunner` struct, passing in the command's arguments. This function
+>This block calls the `InitData` function on the [`Runner` struct](../../blob/master/cmd/kubeadm/app/cmd/phases/workflow/runner.go), passing in the command's arguments. This function
 >initializes the data that will be shared between the different phases of the join command workflow.
 >The `runDataInitializer` function, which is set by calling the `SetDataInitializer` builder function at [line 223](../../blob/master/cmd/kubeadm/app/cmd/cmd.go#L223), is responsible
 >for creating this shared data.\
